@@ -1,859 +1,506 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>F1 MES 賽事管理系統 — 即時工廠監控儀表板</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@300;400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<style>
-:root{
-  --red:#E10600;--red2:#ff2020;--dark:#08080a;--s1:#111114;--s2:#18181c;--s3:#222228;
-  --s4:#2c2c34;--bdr:#2a2a32;--txt:#eeeef0;--dim:#78788a;--dim2:#55555f;
-  --grn:#00d26a;--ylw:#f5c518;--org:#ff8c00;--blu:#0088ff;--pur:#a855f7;--cyn:#06b6d4;
-  --soft:#ff4060;--med:#f5c518;--hard:#eee;--inter:#2db82d;--wet:#2090ff;
-  --fd:'Orbitron',sans-serif;--fb:'Noto Sans TC',sans-serif;--fm:'IBM Plex Mono',monospace;
-  --r:8px;--r2:14px;
-}
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:var(--fb);background:var(--dark);color:var(--txt);line-height:1.55;overflow-x:hidden}
-::-webkit-scrollbar{width:6px;height:6px}
-::-webkit-scrollbar-track{background:var(--s1)}
-::-webkit-scrollbar-thumb{background:var(--s4);border-radius:3px}
-::-webkit-scrollbar-thumb:hover{background:var(--red)}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F1 MES 戰略指揮中心 — 工業 4.0 實體應用</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+TC:wght@300;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --f1-red: #E10600;
+      --f1-dark: #0b0b0d;
+      --f1-card: #15151e;
+      --f1-border: #2b2b35;
+      --f1-text: #ffffff;
+      --f1-dim: #949498;
+      --accent-blue: #00d2ff;
+      --accent-green: #00d26a;
+      --accent-yellow: #f5c518;
+    }
 
-/* ══ HEADER ══ */
-.hdr{position:sticky;top:0;z-index:200;background:rgba(8,8,10,.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--bdr);height:56px;display:flex;align-items:center;padding:0 1.5rem;gap:1rem}
-.hdr-logo{display:flex;align-items:center;gap:10px;font-family:var(--fd);font-weight:800;font-size:.95rem;letter-spacing:2px;white-space:nowrap}
-.hdr-logo b{color:var(--red)}
-.hdr-dot{width:7px;height:7px;border-radius:50%;background:var(--grn);animation:blink 2s ease infinite}
-@keyframes blink{0%,100%{box-shadow:0 0 0 0 rgba(0,210,106,.5)}50%{box-shadow:0 0 0 5px transparent}}
-.hdr-right{margin-left:auto;display:flex;align-items:center;gap:1rem;font-size:.75rem;color:var(--dim)}
-.btn{background:var(--s3);border:1px solid var(--bdr);color:var(--txt);padding:5px 14px;border-radius:var(--r);cursor:pointer;font-family:var(--fb);font-size:.78rem;transition:all .15s}
-.btn:hover{background:var(--red);border-color:var(--red)}
+    /* 基礎版面設定 */
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: var(--f1-dark);
+      color: var(--f1-text);
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
 
-/* ══ SIDEBAR NAV ══ */
-.layout{display:flex;min-height:calc(100vh - 56px)}
-.sidebar{width:220px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--bdr);padding:.8rem 0;overflow-y:auto;position:sticky;top:56px;height:calc(100vh - 56px)}
-.nav-group{margin-bottom:.6rem}
-.nav-group-label{font-size:.6rem;color:var(--dim2);text-transform:uppercase;letter-spacing:1.5px;padding:6px 18px;font-family:var(--fm);font-weight:600}
-.nav-item{display:flex;align-items:center;gap:8px;padding:8px 18px;cursor:pointer;font-size:.8rem;color:var(--dim);transition:all .12s;border-left:3px solid transparent;user-select:none}
-.nav-item:hover{background:rgba(225,6,0,.06);color:var(--txt)}
-.nav-item.active{color:var(--red);border-left-color:var(--red);background:rgba(225,6,0,.08);font-weight:700}
-.nav-item .ni-icon{font-size:.95rem;width:22px;text-align:center}
-.nav-item .ni-mes{font-family:var(--fm);font-size:.55rem;color:var(--dim2);margin-left:auto;background:var(--s3);padding:1px 5px;border-radius:3px}
+    /* 側邊欄：MES 模組化分類 */
+    aside {
+      background: #000;
+      border-right: 1px solid var(--f1-border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-/* ══ MAIN ══ */
-.main{flex:1;min-width:0;padding:1.5rem}
-.panel{display:none;animation:fadeIn .3s ease}
-.panel.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .brand {
+      font-family: 'Orbitron';
+      font-weight: 900;
+      color: var(--f1-red);
+      font-size: 1.5rem;
+      margin-bottom: 30px;
+      letter-spacing: 2px;
+    }
 
-/* ══ PAGE HEADER ══ */
-.pg-hdr{margin-bottom:1.5rem;display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap}
-.pg-title{font-family:var(--fd);font-size:1.4rem;font-weight:800;letter-spacing:1px}
-.pg-mes{display:inline-block;background:rgba(225,6,0,.12);color:var(--red);font-family:var(--fm);font-size:.65rem;padding:3px 10px;border-radius:4px;font-weight:600;letter-spacing:.5px}
-.pg-sub{font-size:.82rem;color:var(--dim);width:100%}
+    .nav-group {
+      margin-bottom: 20px;
+    }
 
-/* ══ KPI ROW ══ */
-.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;margin-bottom:1.5rem}
-.kpi{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r2);padding:1rem 1.2rem;position:relative;overflow:hidden;transition:border-color .15s}
-.kpi:hover{border-color:var(--red)}
-.kpi::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--red);border-radius:3px 0 0 3px}
-.kpi.g::before{background:var(--grn)}.kpi.b::before{background:var(--blu)}.kpi.y::before{background:var(--ylw)}.kpi.p::before{background:var(--pur)}.kpi.c::before{background:var(--cyn)}.kpi.o::before{background:var(--org)}
-.kpi-lbl{font-size:.7rem;color:var(--dim);margin-bottom:4px}
-.kpi-val{font-family:var(--fd);font-size:1.6rem;font-weight:800;line-height:1.1}
-.kpi-sub{font-size:.65rem;color:var(--dim);font-family:var(--fm);margin-top:2px}
+    .nav-label {
+      font-size: 0.65rem;
+      color: var(--f1-dim);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+      padding-left: 10px;
+    }
 
-/* ══ CARDS ══ */
-.card{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r2);overflow:hidden;margin-bottom:1.2rem}
-.card-hdr{padding:.8rem 1.2rem;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:.6rem}
-.card-hdr h3{font-family:var(--fd);font-size:.82rem;font-weight:600;letter-spacing:.5px;flex:1}
-.card-body{padding:1.2rem}
-.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:1.2rem;margin-bottom:1.2rem}
-.chart-box{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r2);padding:1rem}
-.chart-box h4{font-family:var(--fd);font-size:.78rem;font-weight:600;letter-spacing:.5px;margin-bottom:.8rem}
-.chart-wrap{position:relative;height:260px}
+    .nav-item {
+      padding: 12px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--f1-dim);
+    }
 
-/* ══ TABLES ══ */
-.tbl-wrap{overflow-x:auto;max-height:480px;overflow-y:auto}
-table{width:100%;border-collapse:collapse;font-size:.78rem}
-thead th{background:var(--s2);padding:8px 12px;text-align:left;font-weight:600;font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;color:var(--dim);white-space:nowrap;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--bdr)}
-tbody tr{border-bottom:1px solid rgba(255,255,255,.03);transition:background .1s}
-tbody tr:hover{background:rgba(225,6,0,.04)}
-tbody td{padding:7px 12px;white-space:nowrap;font-family:var(--fm);font-size:.74rem}
+    .nav-item:hover,
+    .nav-item.active {
+      background: var(--f1-card);
+      color: var(--f1-red);
+    }
 
-/* ══ BADGES ══ */
-.bg{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.65rem;font-weight:600}
-.bg-r{background:rgba(225,6,0,.15);color:var(--red)}.bg-g{background:rgba(0,210,106,.15);color:var(--grn)}
-.bg-y{background:rgba(245,197,24,.15);color:var(--ylw)}.bg-b{background:rgba(0,136,255,.15);color:var(--blu)}
-.bg-d{background:rgba(120,120,138,.15);color:var(--dim)}.bg-o{background:rgba(255,140,0,.15);color:var(--org)}
+    .nav-item.active {
+      border-left: 4px solid var(--f1-red);
+    }
 
-/* tire compound badges */
-.tire{display:inline-block;width:18px;height:18px;border-radius:50%;font-size:.55rem;font-weight:800;text-align:center;line-height:18px;color:#111;vertical-align:middle;margin-right:3px}
-.tire-Soft,.tire-S{background:var(--soft);color:#fff}.tire-Medium,.tire-M{background:var(--med)}
-.tire-Hard,.tire-H{background:var(--hard)}.tire-Inter,.tire-I{background:var(--inter);color:#fff}
-.tire-Wet,.tire-W{background:var(--wet);color:#fff}
+    /* 主要內容區 */
+    main {
+      padding: 25px;
+      overflow-y: auto;
+      background: radial-gradient(circle at top right, #1a1a25, #0b0b0d);
+    }
 
-/* ══ DRIVER CARDS ══ */
-.drv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:.8rem}
-.drv-card{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r2);padding:1rem;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
-.drv-card:hover{border-color:var(--red);transform:translateY(-2px);box-shadow:0 8px 24px rgba(225,6,0,.1)}
-.drv-card.sel{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
-.drv-top{display:flex;align-items:center;gap:.8rem;margin-bottom:.7rem}
-.drv-num{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;font-family:var(--fd);font-size:1.1rem;font-weight:900;color:#fff;flex-shrink:0}
-.drv-name{font-weight:700;font-size:.95rem}
-.drv-team{font-size:.72rem;color:var(--dim)}
-.drv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
-.drv-stat{text-align:center;background:var(--s2);border-radius:6px;padding:6px 4px}
-.drv-stat-v{font-family:var(--fd);font-size:.85rem;font-weight:700}
-.drv-stat-l{font-size:.6rem;color:var(--dim)}
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 30px;
+    }
 
-/* ══ DETAIL MODAL ══ */
-.detail-panel{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r2);padding:1.2rem;margin-top:1rem;display:none}
-.detail-panel.show{display:block;animation:fadeIn .25s ease}
-.detail-tabs{display:flex;gap:2px;margin-bottom:1rem;border-bottom:1px solid var(--bdr)}
-.detail-tab{padding:8px 16px;font-size:.75rem;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:all .12s}
-.detail-tab:hover{color:var(--txt)}
-.detail-tab.active{color:var(--red);border-bottom-color:var(--red)}
-.detail-content>div{display:none}.detail-content>div.active{display:block}
+    .header h1 {
+      font-family: 'Orbitron';
+      margin: 0;
+      font-size: 1.8rem;
+      text-transform: uppercase;
+    }
 
-/* ══ GAUGE ══ */
-.gauge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.6rem;margin-bottom:1rem}
-.gauge{background:var(--s2);border-radius:var(--r);padding:.8rem;text-align:center}
-.gauge-v{font-family:var(--fd);font-size:1.3rem;font-weight:800}
-.gauge-l{font-size:.62rem;color:var(--dim);margin-top:2px}
-.gauge-bar{width:100%;height:4px;background:var(--s4);border-radius:2px;margin-top:6px;overflow:hidden}
-.gauge-fill{height:100%;border-radius:2px;transition:width .5s ease}
+    /* 數據卡片 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 30px;
+    }
 
-/* ══ MES MAP ══ */
-.mes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.6rem}
-.mes-item{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--r);padding:.8rem;text-align:center;transition:border-color .12s}
-.mes-item:hover{border-color:var(--red)}
-.mes-icon{font-size:1.4rem;margin-bottom:4px}
-.mes-f1{font-family:var(--fd);font-size:.72rem;font-weight:600;color:var(--red)}
-.mes-arr{font-size:.6rem;color:var(--dim2);margin:2px 0}
-.mes-m{font-family:var(--fm);font-size:.68rem;color:var(--blu)}
+    .kpi-card {
+      background: var(--f1-card);
+      border: 1px solid var(--f1-border);
+      padding: 20px;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+    }
 
-/* ══ TIRE VIS ══ */
-.tire-vis{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
-.tire-compound-card{flex:1;min-width:120px;background:var(--s2);border-radius:var(--r);padding:.8rem;text-align:center}
-.tire-compound-card .big-tire{width:48px;height:48px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-family:var(--fd);font-size:1rem;font-weight:900}
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      width: 100%;
+      background: var(--f1-red);
+      opacity: 0.3;
+    }
 
-/* ══ RESPONSIVE ══ */
-@media(max-width:900px){
-  .sidebar{display:none}
-  .layout{display:block}
-  .mobile-nav{display:flex!important}
-}
-.mobile-nav{display:none;overflow-x:auto;background:var(--s1);border-bottom:1px solid var(--bdr);padding:0 1rem;gap:2px}
-.mobile-nav .nav-item{padding:10px 14px;border-left:none;border-bottom:2px solid transparent;white-space:nowrap;font-size:.72rem}
-.mobile-nav .nav-item.active{border-bottom-color:var(--red);border-left:none}
+    .kpi-val {
+      font-family: 'Orbitron';
+      font-size: 2rem;
+      font-weight: 700;
+      display: block;
+    }
 
-/* ══ LOADING ══ */
-.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 2rem;color:var(--dim)}
-.spinner{width:36px;height:36px;border:3px solid var(--bdr);border-top-color:var(--red);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:.8rem}
-@keyframes spin{to{transform:rotate(360deg)}}
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--f1-dim);
+      text-transform: uppercase;
+    }
 
-/* ══ FOOTER ══ */
-.footer{text-align:center;padding:1.5rem;color:var(--dim2);font-size:.68rem;border-top:1px solid var(--bdr)}
-</style>
+    /* 網格區塊 */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 25px;
+    }
+
+    .chart-container {
+      background: var(--f1-card);
+      border: 1px solid var(--f1-border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .chart-title {
+      font-family: 'Orbitron';
+      font-size: 0.9rem;
+      margin-bottom: 15px;
+      color: var(--f1-red);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 選手列表 UI */
+    .driver-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 15px;
+    }
+
+    .driver-card {
+      background: var(--f1-card);
+      border: 1px solid var(--f1-border);
+      padding: 15px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .driver-card:hover {
+      border-color: var(--f1-red);
+      transform: translateY(-3px);
+    }
+
+    .driver-num {
+      font-family: 'Orbitron';
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.15);
+      width: 40px;
+    }
+
+    .driver-info h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .driver-info span {
+      font-size: 0.75rem;
+      color: var(--f1-dim);
+    }
+
+    /* 詳情戰情室面板 (彈出層) */
+    #detail-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.95);
+      z-index: 1000;
+      display: none;
+      padding: 40px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 30px;
+    }
+
+    /* 表格優化 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      font-family: 'IBM Plex Mono';
+    }
+
+    th {
+      text-align: left;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--f1-red);
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--f1-border);
+    }
+
+    .status-badge {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: bold;
+    }
+
+    .bg-green {
+      background: rgba(0, 210, 106, 0.2);
+      color: var(--accent-green);
+    }
+
+    .bg-red {
+      background: rgba(225, 6, 0, 0.2);
+      color: var(--f1-red);
+    }
+  </style>
 </head>
+
 <body>
 
-<!-- HEADER -->
-<header class="hdr">
-  <div class="hdr-logo"><span style="color:var(--red);font-size:1.2rem">🏎️</span> <b>F1</b> MES 賽事管理系統</div>
-  <div class="hdr-dot"></div>
-  <div class="hdr-right">
-    <span id="clock"></span>
-    <span id="lastUp">載入中…</span>
-    <button class="btn" onclick="loadAll()">⟳ 重新載入</button>
-  </div>
-</header>
+  <aside>
+    <div class="brand">F1-MES</div>
 
-<!-- MOBILE NAV -->
-<div class="mobile-nav" id="mobileNav"></div>
+    <div class="nav-group">
+      <div class="nav-label">戰略中心</div>
+      <div class="nav-item active" onclick="showPanel('overview')">📊 總覽戰情室</div>
+      <div class="nav-item" onclick="showPanel('ore-analysis')">📈 ORE 綜合效率</div>
+    </div>
 
-<!-- LAYOUT -->
-<div class="layout">
+    <div class="nav-group">
+      <div class="nav-label">機台與感測 (Machine)</div>
+      <div class="nav-item" onclick="showPanel('drivers')">🏎️ 選手與賽車數據</div>
+      <div class="nav-item" onclick="showPanel('telemetry')">📡 遙測即時監控</div>
+    </div>
 
-<!-- SIDEBAR -->
-<aside class="sidebar" id="sidebar">
-  <div class="nav-group">
-    <div class="nav-group-label">系統總覽</div>
-    <div class="nav-item active" data-p="overview"><span class="ni-icon">📊</span>總覽儀表板<span class="ni-mes">DASHBOARD</span></div>
-    <div class="nav-item" data-p="mes-map"><span class="ni-icon">🔗</span>MES 架構對應<span class="ni-mes">MES MAP</span></div>
-  </div>
-  <div class="nav-group">
-    <div class="nav-group-label">機台管理 / Machine</div>
-    <div class="nav-item" data-p="drivers"><span class="ni-icon">🧑‍✈️</span>選手數據<span class="ni-mes">OPERATOR</span></div>
-    <div class="nav-item" data-p="cars"><span class="ni-icon">🏎️</span>賽車主檔<span class="ni-mes">MACHINE</span></div>
-  </div>
-  <div class="nav-group">
-    <div class="nav-group-label">IoT / 感測器</div>
-    <div class="nav-item" data-p="telemetry"><span class="ni-icon">📡</span>即時遙測<span class="ni-mes">IoT DATA</span></div>
-    <div class="nav-item" data-p="tire"><span class="ni-icon">🛞</span>輪胎磨耗<span class="ni-mes">WEAR</span></div>
-  </div>
-  <div class="nav-group">
-    <div class="nav-group-label">生產排程 / Work Order</div>
-    <div class="nav-item" data-p="schedule"><span class="ni-icon">📅</span>賽程管理<span class="ni-mes">WORK ORDER</span></div>
-    <div class="nav-item" data-p="circuit"><span class="ni-icon">🗺️</span>賽道資訊<span class="ni-mes">PRODUCT</span></div>
-  </div>
-  <div class="nav-group">
-    <div class="nav-group-label">品質 & 停機</div>
-    <div class="nav-item" data-p="pitstop"><span class="ni-icon">🔧</span>進站分析<span class="ni-mes">DOWNTIME</span></div>
-    <div class="nav-item" data-p="laps"><span class="ni-icon">⏱️</span>圈速品質<span class="ni-mes">QUALITY</span></div>
-  </div>
-  <div class="nav-group">
-    <div class="nav-group-label">維護 & 告警</div>
-    <div class="nav-item" data-p="component"><span class="ni-icon">⚙️</span>零件壽命<span class="ni-mes">MAINT.</span></div>
-    <div class="nav-item" data-p="alarm"><span class="ni-icon">🚨</span>告警紀錄<span class="ni-mes">ALARM</span></div>
-  </div>
-  <div class="nav-group">
-    <div class="nav-group-label">績效分析</div>
-    <div class="nav-item" data-p="ore"><span class="ni-icon">📈</span>ORE 綜合效率<span class="ni-mes">≈ OEE</span></div>
-    <div class="nav-item" data-p="kpi"><span class="ni-icon">🎯</span>KPI 設定<span class="ni-mes">KPI</span></div>
-    <div class="nav-item" data-p="notify"><span class="ni-icon">🔔</span>通知紀錄<span class="ni-mes">NOTIFY</span></div>
-  </div>
-</aside>
+    <div class="nav-group">
+      <div class="nav-label">生產管理 (Work Order)</div>
+      <div class="nav-item" onclick="showPanel('schedule')">📅 賽事排程</div>
+      <div class="nav-item" onclick="showPanel('pitstop')">🔧 進站維修紀錄</div>
+    </div>
 
-<!-- MAIN CONTENT -->
-<div class="main" id="mainContent">
+    <div class="nav-group">
+      <div class="nav-label">品質與維護 (Quality)</div>
+      <div class="nav-item" onclick="showPanel('components')">⚙️ 零件壽命管理</div>
+      <div class="nav-item" onclick="showPanel('tire-wear')">🛞 輪胎磨耗分析</div>
+    </div>
+  </aside>
 
-<!-- ==================== OVERVIEW ==================== -->
-<div class="panel active" id="p-overview">
-  <div class="pg-hdr">
-    <div class="pg-title">系統總覽</div><span class="pg-mes">MES DASHBOARD</span>
-    <div class="pg-sub">基於 MES 架構的 F1 車隊進站策略管理與即時績效分析系統 — Google Sheets × IoT × Streamlit 概念</div>
-  </div>
-  <div class="kpi-row" id="ovKpi"></div>
-  <div class="chart-grid" id="ovCharts"></div>
-</div>
-
-<!-- ==================== MES MAP ==================== -->
-<div class="panel" id="p-mes-map">
-  <div class="pg-hdr"><div class="pg-title">MES 架構對應圖</div><span class="pg-mes">CONCEPT MAPPING</span>
-    <div class="pg-sub">將 F1 賽事的每個面向對應到 MES 製造執行系統的核心模組，展示 IoT + MES 整合應用</div>
-  </div>
-  <div class="mes-grid" id="mesGrid"></div>
-  <div class="card" style="margin-top:1.2rem"><div class="card-hdr"><h3>📐 系統架構流程</h3></div><div class="card-body"><div id="archDiag"></div></div></div>
-</div>
-
-<!-- ==================== DRIVERS ==================== -->
-<div class="panel" id="p-drivers">
-  <div class="pg-hdr"><div class="pg-title">選手數據中心</div><span class="pg-mes">OPERATOR MASTER + DASHBOARD</span>
-    <div class="pg-sub">點選任一車手查看完整績效：ORE、圈速、進站策略、遙測數據、輪胎磨耗、告警紀錄</div>
-  </div>
-  <div class="drv-grid" id="drvGrid"></div>
-  <div class="detail-panel" id="drvDetail"></div>
-</div>
-
-<!-- ==================== CARS ==================== -->
-<div class="panel" id="p-cars">
-  <div class="pg-hdr"><div class="pg-title">賽車主檔</div><span class="pg-mes">MACHINE MASTER</span>
-    <div class="pg-sub">20 台賽車基本資訊、感測器閾值設定、動力單元與底盤配置</div>
-  </div>
-  <div class="card"><div class="card-hdr"><h3>🏎️ 機台清單（Machine List）</h3><span class="bg bg-d" id="carCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblCar"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== TELEMETRY ==================== -->
-<div class="panel" id="p-telemetry">
-  <div class="pg-hdr"><div class="pg-title">即時遙測數據</div><span class="pg-mes">IoT RAW DATA / SENSOR</span>
-    <div class="pg-sub">賽車感測器即時上報：引擎溫度、胎溫、煞車溫度、車速、RPM、ERS、燃油、G力</div>
-  </div>
-  <div class="gauge-grid" id="teleGauges"></div>
-  <div class="chart-grid"><div class="chart-box"><h4>🌡️ 引擎溫度趨勢 (IoT Sensor)</h4><div class="chart-wrap"><canvas id="cEngTemp"></canvas></div></div><div class="chart-box"><h4>🏎️ 車速分佈 (IoT Sensor)</h4><div class="chart-wrap"><canvas id="cSpeed"></canvas></div></div></div>
-  <div class="card"><div class="card-hdr"><h3>📡 遙測原始資料</h3><span class="bg bg-b" id="teleCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblTele"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== TIRE WEAR ==================== -->
-<div class="panel" id="p-tire">
-  <div class="pg-hdr"><div class="pg-title">輪胎磨耗分析</div><span class="pg-mes">EQUIPMENT UTILIZATION / WEAR ANALYSIS</span>
-    <div class="pg-sub">追蹤各車手輪胎策略、磨耗曲線、胎溫變化 — 對應 MES 設備使用效率監控</div>
-  </div>
-  <div class="tire-vis" id="tireVis"></div>
-  <div class="chart-grid"><div class="chart-box"><h4>🛞 輪胎磨耗趨勢（Tire_Wear_Pct vs 圈數）</h4><div class="chart-wrap"><canvas id="cTireWear"></canvas></div></div><div class="chart-box"><h4>🌡️ 胎溫趨勢（Tire_Temp vs 圈數）</h4><div class="chart-wrap"><canvas id="cTireTemp"></canvas></div></div></div>
-  <div class="chart-grid"><div class="chart-box"><h4>📊 各車手輪胎策略時間軸</h4><div class="chart-wrap"><canvas id="cTireStrat"></canvas></div></div><div class="chart-box"><h4>📈 胎齡 vs 圈速退化</h4><div class="chart-wrap"><canvas id="cTireDeg"></canvas></div></div></div>
-</div>
-
-<!-- ==================== SCHEDULE ==================== -->
-<div class="panel" id="p-schedule">
-  <div class="pg-hdr"><div class="pg-title">賽程管理</div><span class="pg-mes">WORK ORDER</span>
-    <div class="pg-sub">2026 賽季各站賽程、場次狀態追蹤 — 對應 MES 工單管理</div>
-  </div>
-  <div class="card"><div class="card-hdr"><h3>📅 賽程總表</h3><span class="bg bg-b" id="schCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblSch"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== CIRCUIT ==================== -->
-<div class="panel" id="p-circuit">
-  <div class="pg-hdr"><div class="pg-title">賽道資訊</div><span class="pg-mes">PRODUCT MASTER</span>
-    <div class="pg-sub">所有賽道的規格、彎道數、DRS 區段、輪胎磨耗等級 — 對應 MES 產品主檔</div>
-  </div>
-  <div class="card"><div class="card-hdr"><h3>🗺️ 賽道清單</h3><span class="bg bg-b" id="cirCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblCir"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== PIT STOP ==================== -->
-<div class="panel" id="p-pitstop">
-  <div class="pg-hdr"><div class="pg-title">進站分析</div><span class="pg-mes">DOWNTIME LOG</span>
-    <div class="pg-sub">所有進站事件、耗時分析、策略評估 — 對應 MES 停機 / 換線紀錄</div>
-  </div>
-  <div class="kpi-row" id="pitKpi"></div>
-  <div class="chart-grid"><div class="chart-box"><h4>⏱️ 進站耗時對比</h4><div class="chart-wrap"><canvas id="cPitBar"></canvas></div></div><div class="chart-box"><h4>📊 進站類型分佈</h4><div class="chart-wrap"><canvas id="cPitType"></canvas></div></div></div>
-  <div class="card"><div class="card-hdr"><h3>🔧 進站紀錄明細</h3><span class="bg bg-b" id="pitCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblPit"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== LAPS ==================== -->
-<div class="panel" id="p-laps">
-  <div class="pg-hdr"><div class="pg-title">圈速品質分析</div><span class="pg-mes">QUALITY LOG</span>
-    <div class="pg-sub">逐圈圈速、扇區時間、一致性分析 — 對應 MES 品質紀錄 / 良率追蹤</div>
-  </div>
-  <div class="chart-grid"><div class="chart-box"><h4>📈 日本 GP 圈速趨勢</h4><div class="chart-wrap"><canvas id="cLapTrend"></canvas></div></div><div class="chart-box"><h4>📊 扇區時間堆疊</h4><div class="chart-wrap"><canvas id="cSector"></canvas></div></div></div>
-  <div class="card"><div class="card-hdr"><h3>⏱️ 圈速紀錄</h3><span class="bg bg-b" id="lapCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblLap"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== COMPONENT ==================== -->
-<div class="panel" id="p-component">
-  <div class="pg-hdr"><div class="pg-title">零件壽命管理</div><span class="pg-mes">MAINTENANCE LOG</span>
-    <div class="pg-sub">動力單元配額追蹤、健康度監控 — 對應 MES 設備維護 / 預防保養</div>
-  </div>
-  <div class="chart-grid"><div class="chart-box"><h4>💚 零件健康度</h4><div class="chart-wrap"><canvas id="cCompHP"></canvas></div></div><div class="chart-box"><h4>📦 配額使用狀況</h4><div class="chart-wrap"><canvas id="cCompQuota"></canvas></div></div></div>
-  <div class="card"><div class="card-hdr"><h3>⚙️ 零件清單</h3><span class="bg bg-b" id="compCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblComp"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== ALARM ==================== -->
-<div class="panel" id="p-alarm">
-  <div class="pg-hdr"><div class="pg-title">賽道告警紀錄</div><span class="pg-mes">ALARM LOG</span>
-    <div class="pg-sub">自動偵測異常、等級分類、處置追蹤 — 對應 MES 設備告警系統</div>
-  </div>
-  <div class="kpi-row" id="almKpi"></div>
-  <div class="chart-grid"><div class="chart-box"><h4>🚨 告警類型分佈</h4><div class="chart-wrap"><canvas id="cAlmType"></canvas></div></div><div class="chart-box"><h4>📊 告警等級比例</h4><div class="chart-wrap"><canvas id="cAlmLvl"></canvas></div></div></div>
-  <div class="card"><div class="card-hdr"><h3>🚨 告警明細</h3><span class="bg bg-b" id="almCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblAlm"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== ORE ==================== -->
-<div class="panel" id="p-ore">
-  <div class="pg-hdr"><div class="pg-title">ORE 綜合效率分析</div><span class="pg-mes">≈ OEE 設備綜合效率</span>
-    <div class="pg-sub">ORE = 圈速穩定度(Quality) × 進站效率(Performance) × 可靠性(Availability)</div>
-  </div>
-  <div class="chart-grid"><div class="chart-box"><h4>📈 各車 ORE 趨勢</h4><div class="chart-wrap"><canvas id="cOre"></canvas></div></div><div class="chart-box"><h4>📊 ORE 三維分解</h4><div class="chart-wrap"><canvas id="cOre3"></canvas></div></div></div>
-  <div class="card"><div class="card-hdr"><h3>📊 賽事績效儀表板</h3><span class="bg bg-b" id="oreCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblOre"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== KPI ==================== -->
-<div class="panel" id="p-kpi">
-  <div class="pg-hdr"><div class="pg-title">KPI 設定</div><span class="pg-mes">KPI CONFIG</span>
-    <div class="pg-sub">ORE / MTTR / MTBF 等績效指標定義、計算公式與門檻設定</div>
-  </div>
-  <div class="card"><div class="card-hdr"><h3>🎯 KPI 參數表</h3><span class="bg bg-b" id="kpiCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblKpi"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-<!-- ==================== NOTIFY ==================== -->
-<div class="panel" id="p-notify">
-  <div class="pg-hdr"><div class="pg-title">通知紀錄</div><span class="pg-mes">NOTIFICATION LOG</span>
-    <div class="pg-sub">告警通知、策略更新、零件警告、賽後報告</div>
-  </div>
-  <div class="card"><div class="card-hdr"><h3>🔔 通知清單</h3><span class="bg bg-b" id="ntfCnt"></span></div><div class="card-body"><div class="tbl-wrap"><table id="tblNtf"><thead><tr></tr></thead><tbody></tbody></table></div></div></div>
-</div>
-
-</div><!-- /main -->
-</div><!-- /layout -->
-
-<footer class="footer">F1 MES 賽事管理系統 — Google Sheets × IoT × MES | 2026 Season | 資料來源：Google Sheet 即時讀取</footer>
-
-<script>
-/* ═══════════════════════════════════════════════
-   CONFIG
-   ═══════════════════════════════════════════════ */
-const SID='1iEinwagLGx9f2lar-CESaEHp044tqzO_h0n2LtXlivg';
-const SHEETS=['Car_Master','Telemetry_Data','Race_Schedule','PitStop_Log','Lap_Performance','Component_Log','Race_Alarm_Log','Race_Dashboard','Circuit_Master','Team_Personnel','KPI_Config','Notification_Log'];
-let D={},CI={};
-const TEAM_CLR={'Red Bull Racing':'#1e41ff','Ferrari':'#e8002d','Mercedes-AMG':'#27f4d2','McLaren':'#ff8000','Aston Martin':'#229971','Alpine':'#ff87bc','Haas':'#b6babd','Williams':'#64c4ff','RB (Visa Cash App)':'#6692ff','Sauber (Audi)':'#52e252'};
-const MES=[
-  {icon:'🏎️',f1:'F1 Car 賽車',mes:'Machine 機台',desc:'每台賽車 = 一台機台，有唯一 ID、狀態、感測器閾值'},
-  {icon:'📡',f1:'Telemetry 遙測',mes:'IoT Sensor 感測器',desc:'每圈上傳引擎溫度、胎溫、車速等即時數據'},
-  {icon:'📋',f1:'Race Session 賽程',mes:'Work Order 工單',desc:'每站比賽 = 一張工單，含排程、狀態追蹤'},
-  {icon:'🔧',f1:'Pit Stop 進站',mes:'Downtime 停機',desc:'進站換胎 = 計畫停機，非計畫進站 = 故障停機'},
-  {icon:'⏱️',f1:'Lap Performance 圈速',mes:'Quality 品質',desc:'圈速穩定度 = 良率，異常圈 = 不良品'},
-  {icon:'⚙️',f1:'Component 零件壽命',mes:'Maintenance 維護',desc:'PU/變速箱配額 = 預防保養週期管理'},
-  {icon:'🚨',f1:'Race Alert 賽道告警',mes:'Alarm 設備告警',desc:'感測器超標自動觸發告警，分 Critical/Warning/Info'},
-  {icon:'📈',f1:'ORE 綜合效率',mes:'OEE 設備綜合效率',desc:'ORE = 穩定度 × 進站效率 × 可靠性'},
-  {icon:'🧑‍✈️',f1:'Driver/Engineer 人員',mes:'Operator 操作員',desc:'車手、工程師、策略師 = 操作員主檔'},
-  {icon:'🗺️',f1:'Circuit 賽道',mes:'Product 產品',desc:'賽道規格 = 產品參數（長度、彎道、磨耗等級）'},
-  {icon:'🎯',f1:'ORE/圈速穩定度 KPI',mes:'OEE/MTTR/MTBF',desc:'F1 版 KPI 完整對應 MES 績效指標'},
-  {icon:'🔔',f1:'Radio/PitWall 通知',mes:'Notification 通知',desc:'告警推播、策略更新、賽後報告'},
-];
-
-/* ═══════════════════════════════════════════════
-   FETCH DATA
-   ═══════════════════════════════════════════════ */
-async function fetchSheet(name){
-  const url=`https://docs.google.com/spreadsheets/d/${SID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(name)}`;
-  try{
-    const r=await fetch(url);const t=await r.text();
-    const j=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));
-    return{cols:j.table.cols.map(c=>c.label||''),rows:j.table.rows.map(r=>r.c.map(c=>c?(c.v!=null?c.v:''):''))};
-  }catch(e){console.warn('Fetch fail:',name,e);return null}
-}
-async function loadAll(){
-  document.getElementById('lastUp').textContent='載入中…';
-  await Promise.all(SHEETS.map(async s=>{const r=await fetchSheet(s);if(r)D[s]=r}));
-  document.getElementById('lastUp').textContent='更新: '+new Date().toLocaleTimeString('zh-TW');
-  renderAll();
-}
-
-/* ═══════════════════════════════════════════════
-   NAVIGATION
-   ═══════════════════════════════════════════════ */
-function initNav(){
-  const items=document.querySelectorAll('.nav-item[data-p]');
-  const mn=document.getElementById('mobileNav');
-  items.forEach(it=>{
-    it.onclick=()=>{
-      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-      it.classList.add('active');
-      // sync mobile
-      document.querySelectorAll('.mobile-nav .nav-item').forEach(n=>{n.classList.toggle('active',n.dataset.p===it.dataset.p)});
-      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-      document.getElementById('p-'+it.dataset.p).classList.add('active');
-    };
-    // clone for mobile
-    const cl=it.cloneNode(true);cl.querySelector('.ni-mes')?.remove();
-    cl.onclick=it.onclick;
-    mn.appendChild(cl);
-  });
-}
-
-/* ═══════════════════════════════════════════════
-   HELPERS
-   ═══════════════════════════════════════════════ */
-function rows(name,filter){const d=D[name];if(!d)return[];return filter?d.rows.filter(filter):d.rows}
-function badge(v,map){const m=map||{Racing:'g',Completed:'b',InProgress:'g',Active:'g',Scheduled:'d',PitLane:'y',Retired:'r',Critical:'r',Warning:'y',Info:'b',Yes:'g',No:'r',Sent:'g',Failed:'r'};return`<span class="bg bg-${m[v]||'d'}">${v||''}</span>`}
-function tire(c){if(!c)return'';const l=c[0];return`<span class="tire tire-${c}">${l}</span>${c}`}
-function num(v,d){const n=parseFloat(v);return isNaN(n)?v:n.toFixed(d===undefined?1:d)}
-function tbl(id,heads,data,cntId){
-  const t=document.getElementById(id);
-  t.querySelector('thead tr').innerHTML=heads.map(h=>`<th>${h}</th>`).join('');
-  t.querySelector('tbody').innerHTML=data.map(r=>'<tr>'+r.map(c=>`<td>${c??''}</td>`).join('')+'</tr>').join('');
-  if(cntId)document.getElementById(cntId).textContent=data.length+' 筆';
-}
-function destroyC(id){if(CI[id]){CI[id].destroy();delete CI[id]}}
-const CDF={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#78788a',font:{family:"'IBM Plex Mono',monospace",size:10}}}},scales:{x:{ticks:{color:'#55555f',font:{size:9}},grid:{color:'rgba(255,255,255,.03)'}},y:{ticks:{color:'#55555f',font:{size:9}},grid:{color:'rgba(255,255,255,.03)'}}}};
-
-/* ═══════════════════════════════════════════════
-   RENDER ALL
-   ═══════════════════════════════════════════════ */
-function renderAll(){
-  renderOverview();renderMesMap();renderDrivers();renderCars();renderTelemetry();
-  renderTire();renderSchedule();renderCircuit();renderPitStop();renderLaps();
-  renderComponent();renderAlarm();renderOre();renderKpi();renderNotify();
-}
-
-/* ─── OVERVIEW ─── */
-function renderOverview(){
-  const dash=rows('Race_Dashboard',r=>r[0]&&String(r[0]).includes('RACE'));
-  const alm=rows('Race_Alarm_Log',r=>r[0]&&String(r[0]).startsWith('RALM'));
-  const pit=rows('PitStop_Log',r=>r[0]&&String(r[0]).startsWith('PS'));
-  const tele=rows('Telemetry_Data',r=>r[0]&&String(r[0]).includes('2026'));
-  const cars=rows('Car_Master',r=>r[0]&&String(r[0]).startsWith('CAR'));
-
-  const oreVals=dash.map(r=>parseFloat(r[14])).filter(v=>!isNaN(v));
-  const avgOre=oreVals.length?(oreVals.reduce((a,b)=>a+b,0)/oreVals.length).toFixed(1):'--';
-  const pitT=pit.map(r=>parseFloat(r[4])).filter(v=>!isNaN(v));
-  const avgPit=pitT.length?(pitT.reduce((a,b)=>a+b,0)/pitT.length).toFixed(2):'--';
-  const races=new Set(dash.map(r=>r[0])).size;
-
-  document.getElementById('ovKpi').innerHTML=`
-    <div class="kpi g"><div class="kpi-lbl">📈 平均 ORE</div><div class="kpi-val">${avgOre}%</div><div class="kpi-sub">≈ OEE 設備綜合效率</div></div>
-    <div class="kpi b"><div class="kpi-lbl">⏱️ 平均進站</div><div class="kpi-val">${avgPit}s</div><div class="kpi-sub">≈ MTTR 平均修復時間</div></div>
-    <div class="kpi"><div class="kpi-lbl">🏁 已完賽事</div><div class="kpi-val">${races}</div><div class="kpi-sub">Work Orders</div></div>
-    <div class="kpi y"><div class="kpi-lbl">🚨 告警事件</div><div class="kpi-val">${alm.length}</div><div class="kpi-sub">Alarm Events</div></div>
-    <div class="kpi p"><div class="kpi-lbl">🏎️ 監控賽車</div><div class="kpi-val">${cars.length}</div><div class="kpi-sub">Machines Online</div></div>
-    <div class="kpi c"><div class="kpi-lbl">📡 遙測筆數</div><div class="kpi-val">${tele.length}</div><div class="kpi-sub">IoT Data Points</div></div>
-  `;
-
-  // ORE trend chart
-  const raceIds=[...new Set(dash.map(r=>r[0]))];
-  const focusCars=['CAR-01','CAR-03','CAR-07'];
-  const colors=['#E10600','#f5c518','#0088ff'];
-  document.getElementById('ovCharts').innerHTML=`
-    <div class="chart-box"><h4>📈 ORE 綜合效率趨勢 (≈ OEE)</h4><div class="chart-wrap"><canvas id="cOvOre"></canvas></div></div>
-    <div class="chart-box"><h4>🔧 各車進站效率 (≈ Performance)</h4><div class="chart-wrap"><canvas id="cOvPit"></canvas></div></div>
-  `;
-  destroyC('cOvOre');
-  CI['cOvOre']=new Chart(document.getElementById('cOvOre'),{type:'line',data:{labels:raceIds.map(id=>id.replace('R2026-','R').replace('-RACE','')),datasets:focusCars.map((c,i)=>({label:c,data:raceIds.map(rid=>{const r=dash.find(d=>d[0]===rid&&d[1]===c);return r?parseFloat(r[14]):null}),borderColor:colors[i],tension:.3,fill:false,pointRadius:4,borderWidth:2}))},options:CDF});
-
-  const carEff={};dash.forEach(r=>{if(!r[1])return;if(!carEff[r[1]])carEff[r[1]]=[];const v=parseFloat(r[11]);if(!isNaN(v))carEff[r[1]].push(v)});
-  const sorted=Object.entries(carEff).sort((a,b)=>(b[1].reduce((s,v)=>s+v,0)/b[1].length)-(a[1].reduce((s,v)=>s+v,0)/a[1].length));
-  destroyC('cOvPit');
-  CI['cOvPit']=new Chart(document.getElementById('cOvPit'),{type:'bar',data:{labels:sorted.map(e=>e[0]),datasets:[{label:'進站效率%',data:sorted.map(e=>(e[1].reduce((s,v)=>s+v,0)/e[1].length).toFixed(1)),backgroundColor:sorted.map((_,i)=>i===0?'#E10600':'rgba(0,136,255,.5)'),borderRadius:5}]},options:CDF});
-}
-
-/* ─── MES MAP ─── */
-function renderMesMap(){
-  document.getElementById('mesGrid').innerHTML=MES.map(m=>`<div class="mes-item"><div class="mes-icon">${m.icon}</div><div class="mes-f1">${m.f1}</div><div class="mes-arr">↕ 對應</div><div class="mes-m">${m.mes}</div><div style="font-size:.62rem;color:var(--dim);margin-top:4px">${m.desc}</div></div>`).join('');
-  document.getElementById('archDiag').innerHTML=`<div style="font-family:var(--fm);font-size:.75rem;color:var(--dim);line-height:2.2;background:var(--s2);padding:1.2rem;border-radius:var(--r);overflow-x:auto;white-space:pre">
-┌───────────────┐     ┌──────────────────────┐     ┌──────────────────┐
-│  Python 腳本   │────▶│   Google Sheets       │────▶│  GitHub Pages    │
-│ f1_mes_setup  │     │  (12 張 MES 工作表)    │     │  index.html      │
-│               │     │                      │     │                  │
-│ • 資料模擬生成 │     │ ◉ Car_Master         │     │ • 即時讀取 Sheet  │
-│ • API 批次上傳 │     │ ◉ Telemetry_Data     │     │ • 圖表視覺化     │
-│ • 格式化排版   │     │ ◉ PitStop_Log        │     │ • 選手數據點選   │
-│ • 條件格式     │     │ ◉ Race_Alarm_Log     │     │ • 輪胎磨耗分析   │
-│               │     │ ◉ Race_Dashboard     │     │ • ORE/KPI 看板   │
-│  ≈ MES 資料層  │     │ ◉ Component_Log  ... │     │  ≈ MES 視覺化層  │
-└───────────────┘     └──────────────────────┘     └──────────────────┘
-        │                       ▲                          │
-        │              IoT 感測上報概念                      │
-        │         (Telemetry = IoT Sensor)                 │
-        └──────── 完整 MES 資料流 ─────────────────────────┘</div>`;
-}
-
-/* ─── DRIVERS ─── */
-function renderDrivers(){
-  const cars=rows('Car_Master',r=>r[0]&&String(r[0]).startsWith('CAR'));
-  const dash=rows('Race_Dashboard',r=>r[0]&&String(r[0]).includes('RACE'));
-  const pers=rows('Team_Personnel',r=>r[3]==='Driver');
-
-  const el=document.getElementById('drvGrid');
-  el.innerHTML=cars.map(c=>{
-    const carDash=dash.filter(d=>d[1]===c[0]);
-    const oreVals=carDash.map(d=>parseFloat(d[14])).filter(v=>!isNaN(v));
-    const avgOre=oreVals.length?(oreVals.reduce((a,b)=>a+b,0)/oreVals.length).toFixed(1):'--';
-    const pts=carDash.reduce((s,d)=>s+(parseFloat(d[15])||0),0);
-    const team=c[2]||'';
-    const clr=TEAM_CLR[team]||'#666';
-    return`<div class="drv-card" data-car="${c[0]}" onclick="showDriver('${c[0]}')">
-      <div class="drv-top"><div class="drv-num" style="background:${clr}">${c[1]}</div><div><div class="drv-name">${c[3]}</div><div class="drv-team">${team} · ${c[4]}</div></div></div>
-      <div class="drv-stats">
-        <div class="drv-stat"><div class="drv-stat-v">${avgOre}%</div><div class="drv-stat-l">ORE</div></div>
-        <div class="drv-stat"><div class="drv-stat-v">${pts}</div><div class="drv-stat-l">積分</div></div>
-        <div class="drv-stat"><div class="drv-stat-v">${carDash.length}</div><div class="drv-stat-l">出賽</div></div>
-      </div></div>`;
-  }).join('');
-}
-
-function showDriver(carId){
-  document.querySelectorAll('.drv-card').forEach(c=>c.classList.toggle('sel',c.dataset.car===carId));
-  const dp=document.getElementById('drvDetail');dp.classList.add('show');
-
-  const car=rows('Car_Master',r=>r[0]===carId)[0];
-  const dash=rows('Race_Dashboard',r=>r[1]===carId);
-  const pits=rows('PitStop_Log',r=>r[2]===carId);
-  const tele=rows('Telemetry_Data',r=>r[1]===carId);
-  const alms=rows('Race_Alarm_Log',r=>r[3]===carId);
-  const comps=rows('Component_Log',r=>r[1]===carId);
-  const laps=rows('Lap_Performance',r=>r[2]===carId);
-  if(!car)return;
-
-  const clr=TEAM_CLR[car[2]]||'#666';
-  const oreVals=dash.map(d=>parseFloat(d[14])).filter(v=>!isNaN(v));
-  const avgOre=oreVals.length?(oreVals.reduce((a,b)=>a+b,0)/oreVals.length).toFixed(1):'--';
-  const pts=dash.reduce((s,d)=>s+(parseFloat(d[15])||0),0);
-  const bestLap=dash.map(d=>parseFloat(d[6])).filter(v=>!isNaN(v));
-  const best=bestLap.length?Math.min(...bestLap).toFixed(3):'--';
-
-  dp.innerHTML=`
-    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem">
-      <div class="drv-num" style="background:${clr};width:56px;height:56px;font-size:1.3rem">${car[1]}</div>
-      <div>
-        <div style="font-family:var(--fd);font-size:1.2rem;font-weight:800">${car[3]}</div>
-        <div style="color:var(--dim);font-size:.8rem">${car[2]} · ${car[5]} · ${car[6]} · ${badge(car[7])}</div>
+  <main id="content">
+    <div id="panel-overview">
+      <div class="header">
+        <div>
+          <h1>Race Intelligence Dashboard</h1>
+          <p style="color:var(--f1-dim)">MES 架構賽事績效監控系統</p>
+        </div>
+        <div id="clock" style="font-family:'IBM Plex Mono'; color:var(--f1-red)"></div>
       </div>
-      <div style="margin-left:auto;text-align:right">
-        <div style="font-family:var(--fd);font-size:1.8rem;font-weight:900;color:${parseFloat(avgOre)>=85?'var(--grn)':parseFloat(avgOre)>=75?'var(--ylw)':'var(--red)'}">${avgOre}%</div>
-        <div style="font-size:.65rem;color:var(--dim)">平均 ORE</div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Average ORE (OEE)</span>
+          <span class="kpi-val" style="color:var(--accent-green)">88.4%</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Avg Pit MTTR</span>
+          <span class="kpi-val">2.42s</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Active Alarms</span>
+          <span class="kpi-val" style="color:var(--f1-red)">02</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Laps Remaining</span>
+          <span class="kpi-val">13 / 53</span>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="chart-container">
+          <div class="chart-title">🏎️ 即時圈速品質 (Quality Monitoring)</div>
+          <canvas id="lapChart" height="280"></canvas>
+        </div>
+        <div class="chart-container">
+          <div class="chart-title">🚨 系統警報紀錄 (Alarm Log)</div>
+          <table id="alarmTable">
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>等級</th>
+                <th>描述</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>14:22</td>
+                <td><span class="status-badge bg-red">CRITICAL</span></td>
+                <td>CAR-01 引擎溫度過高</td>
+              </tr>
+              <tr>
+                <td>14:25</td>
+                <td><span class="status-badge bg-red">WARNING</span></td>
+                <td>CAR-03 輪胎退化嚴重</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
-    <div class="kpi-row" style="margin-bottom:1rem">
-      <div class="kpi g"><div class="kpi-lbl">🏆 總積分</div><div class="kpi-val">${pts}</div></div>
-      <div class="kpi b"><div class="kpi-lbl">⚡ 最速圈</div><div class="kpi-val">${best}s</div></div>
-      <div class="kpi y"><div class="kpi-lbl">🔧 進站次數</div><div class="kpi-val">${pits.length}</div></div>
-      <div class="kpi"><div class="kpi-lbl">🚨 告警次數</div><div class="kpi-val">${alms.length}</div></div>
-      <div class="kpi c"><div class="kpi-lbl">📡 遙測筆數</div><div class="kpi-val">${tele.length}</div></div>
-      <div class="kpi p"><div class="kpi-lbl">⚙️ 零件數</div><div class="kpi-val">${comps.length}</div></div>
+
+    <div id="panel-drivers" style="display:none">
+      <h1>Operator Master Data (Drivers)</h1>
+      <div class="driver-list" id="driverGrid">
+      </div>
     </div>
-    <div class="detail-tabs" id="dtabs">
-      <div class="detail-tab active" data-dt="dt-dash">績效總表</div>
-      <div class="detail-tab" data-dt="dt-tele">遙測數據</div>
-      <div class="detail-tab" data-dt="dt-laps">圈速</div>
-      <div class="detail-tab" data-dt="dt-pits">進站</div>
-      <div class="detail-tab" data-dt="dt-alms">告警</div>
-      <div class="detail-tab" data-dt="dt-comp">零件</div>
+  </main>
+
+  <div id="detail-overlay">
+    <button onclick="closeDetail()"
+      style="background:none; border:1px solid var(--f1-red); color:var(--f1-red); cursor:pointer; padding:5px 15px; margin-bottom:20px;">[
+      CLOSE DASHBOARD ]</button>
+    <div class="detail-grid">
+      <div class="info-sidebar">
+        <h2 id="det-name" style="font-family:'Orbitron'; font-size:2.5rem; margin:0;">MAX VERSTAPPEN</h2>
+        <p id="det-team" style="color:var(--f1-red); letter-spacing:3px;">RED BULL RACING</p>
+        <hr style="border:0; border-top:1px solid var(--f1-border); margin:20px 0;">
+
+        <div class="kpi-grid" style="grid-template-columns: 1fr; gap:10px;">
+          <div class="kpi-card">
+            <span class="kpi-label">ORE 績效雷達圖</span>
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="main-stats">
+        <div class="chart-container" style="margin-bottom:20px;">
+          <div class="chart-title">📡 即時遙測數據 (IoT Telemetry)</div>
+          <canvas id="telemetryChart" height="200"></canvas>
+        </div>
+        <div class="dashboard-grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="chart-container">
+            <div class="chart-title">🛞 輪胎磨耗退化曲線 (Component Wear)</div>
+            <canvas id="tireChart"></canvas>
+          </div>
+          <div class="chart-container">
+            <div class="chart-title">🔧 零件剩餘壽命 (Maintenance)</div>
+            <div id="componentLife"></div>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="detail-content">
-      <div id="dt-dash" class="active"><div class="tbl-wrap"><table id="tblDD"><thead><tr></tr></thead><tbody></tbody></table></div></div>
-      <div id="dt-tele"><div class="tbl-wrap"><table id="tblDT"><thead><tr></tr></thead><tbody></tbody></table></div></div>
-      <div id="dt-laps"><div class="tbl-wrap"><table id="tblDL"><thead><tr></tr></thead><tbody></tbody></table></div></div>
-      <div id="dt-pits"><div class="tbl-wrap"><table id="tblDP"><thead><tr></tr></thead><tbody></tbody></table></div></div>
-      <div id="dt-alms"><div class="tbl-wrap"><table id="tblDA"><thead><tr></tr></thead><tbody></tbody></table></div></div>
-      <div id="dt-comp"><div class="tbl-wrap"><table id="tblDC"><thead><tr></tr></thead><tbody></tbody></table></div></div>
-    </div>`;
+  </div>
 
-  // detail tabs
-  dp.querySelectorAll('.detail-tab').forEach(t=>t.onclick=()=>{
-    dp.querySelectorAll('.detail-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
-    dp.querySelectorAll('.detail-content>div').forEach(x=>x.classList.remove('active'));
-    dp.querySelector('#'+t.dataset.dt).classList.add('active');
-  });
+  <script>
+    // 此處串接你原本的 Google Sheets API 邏輯
+    const SID = '1iEinwagLGx9f2lar-CESaEHp044tqzO_h0n2LtXlivg';
 
-  // fill tables
-  tbl('tblDD',['Race','Grid','Finish','±','最速圈','穩定度%','進站效率%','輪胎分','可靠性%','ORE%','積分','告警'],
-    dash.map(r=>[r[0],r[2],r[3],r[4],num(r[6],3),num(r[8]),num(r[11]),r[12],num(r[13]),`<b>${num(r[14])}</b>`,r[15],r[17]]));
-  tbl('tblDT',['時間','圈','引擎°C','胎溫°C','煞車°C','速度','RPM','ERS%','油量','胎耗%','DRS','狀態','旗號','告警'],
-    tele.slice(-30).reverse().map(r=>[r[0],r[3],num(r[4],0),num(r[5],0),num(r[6],0),num(r[7],0),r[8],num(r[9],0),num(r[10],0),num(r[11],0),r[12],badge(r[14]),r[15],r[16]||'✓']));
-  tbl('tblDL',['圈','圈速','S1','S2','S3','胎','胎齡','名次','個人最速'],
-    laps.slice(-30).reverse().map(r=>[r[3],num(r[4],3),num(r[5],3),num(r[6],3),num(r[7],3),tire(r[8]),r[9],r[13],r[14]]));
-  tbl('tblDP',['Race','圈','耗時s','類型','換下','換上','原因','名次變化','策略'],
-    pits.map(r=>[r[1],r[3],`<b>${num(r[4],1)}</b>`,badge(r[5],{Planned:'g',Unplanned:'r',Safety_Car:'y',Red_Flag:'r'}),tire(r[6]),tire(r[7]),r[10],`${r[11]}→${r[12]}`,r[14]]));
-  tbl('tblDA',['時間','類型','等級','參數','值','閾值','描述','處置'],
-    alms.map(r=>[r[1],r[4],badge(r[5]),r[6],r[7],r[8],r[9],r[12]]));
-  tbl('tblDC',['類型','名稱','里程km','圈數','健康度%','狀態','下次更換','罰則'],
-    comps.map(r=>[r[2],r[3],r[7],r[8],`<b style="color:${parseFloat(r[12])>=90?'var(--grn)':parseFloat(r[12])>=80?'var(--ylw)':'var(--red)'}">${r[12]}%</b>`,badge(r[13]),r[14],r[15]]));
+    // 初始化圖表
+    function initCharts() {
+      const ctx = document.getElementById('lapChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: Array.from({ length: 40 }, (_, i) => i + 1),
+          datasets: [{
+            label: 'VER', borderColor: '#36A2EB', data: [91.2, 91.5, 91.1, 91.3, 91.8], tension: 0.4
+          }, {
+            label: 'HAM', borderColor: '#FF6384', data: [92.1, 92.3, 92.0, 92.4, 92.8], tension: 0.4
+          }]
+        },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#fff' } } } }
+      });
+    }
 
-  dp.scrollIntoView({behavior:'smooth',block:'start'});
-}
+    // 切換頁面
+    function showPanel(panelId) {
+      document.querySelectorAll('main > div').forEach(div => div.style.display = 'none');
+      document.getElementById('panel-' + panelId).style.display = 'block';
+      document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+    }
 
-/* ─── CARS TABLE ─── */
-function renderCars(){
-  const data=rows('Car_Master',r=>r[0]&&String(r[0]).startsWith('CAR'));
-  tbl('tblCar',['ID','#','車隊','車手','國籍','PU','底盤','狀態','引擎閾值°C','胎溫閾值°C','煞車閾值°C','ERS閾值%','燃油kg'],
-    data.map(r=>[r[0],r[1],r[2],`<b>${r[3]}</b>`,r[4],r[5],r[6],badge(r[7]),r[8],r[9],r[10],r[11],r[12]]),'carCnt');
-}
+    // 模擬動態生成車手卡片 (應從 Car_Master 讀取)
+    const driverData = [
+      { id: 'CAR-01', name: 'Max Verstappen', team: 'Red Bull Racing', no: '1' },
+      { id: 'CAR-44', name: 'Lewis Hamilton', team: 'Ferrari', no: '44' },
+      { id: 'CAR-04', name: 'Lando Norris', team: 'McLaren', no: '4' }
+    ];
 
-/* ─── TELEMETRY ─── */
-function renderTelemetry(){
-  const data=rows('Telemetry_Data',r=>r[0]&&String(r[0]).includes('2026'));
-  // gauges - latest per car
-  const latest={};data.forEach(r=>{latest[r[1]]=r});
-  document.getElementById('teleGauges').innerHTML=Object.entries(latest).map(([c,r])=>{
-    const et=parseFloat(r[4])||0,sp=parseFloat(r[7])||0,ers=parseFloat(r[9])||0,tw=parseFloat(r[11])||0;
-    const ec=et>130?'var(--red)':et>120?'var(--ylw)':'var(--grn)';
-    return`<div class="gauge"><div class="gauge-l">${c} 引擎</div><div class="gauge-v" style="color:${ec}">${et.toFixed(0)}°</div><div class="gauge-bar"><div class="gauge-fill" style="width:${Math.min(100,et/140*100)}%;background:${ec}"></div></div></div>
-    <div class="gauge"><div class="gauge-l">${c} 速度</div><div class="gauge-v">${sp.toFixed(0)}</div><div class="gauge-bar"><div class="gauge-fill" style="width:${Math.min(100,sp/340*100)}%;background:var(--blu)"></div></div></div>`;
-  }).join('');
+    const grid = document.getElementById('driverGrid');
+    driverData.forEach(d => {
+      grid.innerHTML += `
+        <div class="driver-card" onclick="openDetail('${d.id}', '${d.name}', '${d.team}')">
+            <div class="driver-num">${d.no}</div>
+            <div class="driver-info">
+                <h3>${d.name}</h3>
+                <span>${d.team}</span>
+            </div>
+            <div style="margin-left:auto; text-align:right">
+                <span style="display:block; font-family:'Orbitron'; color:var(--accent-green)">92.1%</span>
+                <span style="font-size:0.6rem; color:var(--f1-dim)">ORE SCORE</span>
+            </div>
+        </div>
+    `;
+    });
 
-  // engine temp chart
-  const cars=['CAR-01','CAR-03','CAR-07','CAR-05'];const colors=['#E10600','#f5c518','#0088ff','#27f4d2'];
-  destroyC('cEngTemp');
-  CI['cEngTemp']=new Chart(document.getElementById('cEngTemp'),{type:'line',data:{datasets:cars.map((c,i)=>{
-    const cr=data.filter(r=>r[1]===c).slice(-25);
-    return{label:c,data:cr.map(r=>({x:parseInt(r[3])||0,y:parseFloat(r[4])||0})),borderColor:colors[i],tension:.3,fill:false,pointRadius:1,borderWidth:1.5}
-  })},options:{...CDF,scales:{...CDF.scales,x:{...CDF.scales.x,type:'linear',title:{display:true,text:'圈數',color:'#55555f'}}}}});
+    // 開啟詳情面板
+    let radar;
+    function openDetail(id, name, team) {
+      document.getElementById('detail-overlay').style.display = 'block';
+      document.getElementById('det-name').innerText = name.toUpperCase();
+      document.getElementById('det-team').innerText = team.toUpperCase();
 
-  // speed histogram
-  const speeds=data.filter(r=>r[14]!=='PitLane').map(r=>parseFloat(r[7])).filter(v=>!isNaN(v));
-  const bins=[0,100,150,200,250,280,300,320,350];const cts=Array(bins.length-1).fill(0);
-  speeds.forEach(s=>{for(let i=0;i<bins.length-1;i++)if(s>=bins[i]&&s<bins[i+1]){cts[i]++;break}});
-  destroyC('cSpeed');
-  CI['cSpeed']=new Chart(document.getElementById('cSpeed'),{type:'bar',data:{labels:bins.slice(0,-1).map((b,i)=>`${b}-${bins[i+1]}`),datasets:[{label:'次數',data:cts,backgroundColor:'rgba(0,136,255,.4)',borderRadius:4}]},options:CDF});
+      // 初始化雷達圖 (ORE 分解圖)
+      if (radar) radar.destroy();
+      radar = new Chart(document.getElementById('radarChart'), {
+        type: 'radar',
+        data: {
+          labels: ['穩定度 (Quality)', '進站速度 (Performance)', '可靠性 (Availability)', '輪胎管理', '能源效率'],
+          datasets: [{
+            label: '實時绩效',
+            data: [95, 88, 98, 82, 90],
+            backgroundColor: 'rgba(225, 6, 0, 0.2)',
+            borderColor: '#E10600',
+            pointBackgroundColor: '#E10600'
+          }]
+        },
+        options: {
+          scales: { r: { grid: { color: '#2b2b35' }, pointLabels: { color: '#949498' } } }
+        }
+      });
+    }
 
-  // table
-  tbl('tblTele',['時間','Car','圈','引擎°C','胎溫°C','煞車°C','速度','RPM','ERS%','油量','胎耗%','DRS','狀態','旗號','告警'],
-    data.slice(-60).reverse().map(r=>[r[0],r[1],r[3],num(r[4],0),num(r[5],0),num(r[6],0),num(r[7],0),r[8],num(r[9],0),num(r[10],0),num(r[11],0),r[12],badge(r[14]),r[15],r[16]||'—']),'teleCnt');
-}
+    function closeDetail() {
+      document.getElementById('detail-overlay').style.display = 'none';
+    }
 
-/* ─── TIRE WEAR ─── */
-function renderTire(){
-  const tele=rows('Telemetry_Data',r=>r[0]&&String(r[0]).includes('2026'));
-  const laps=rows('Lap_Performance',r=>r[0]&&r[1]==='R2026-04-RACE');
+    initCharts();
+    setInterval(() => {
+      document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+    }, 1000);
 
-  // compound summary
-  const compounds={Soft:{color:'var(--soft)',count:0},Medium:{color:'var(--med)',count:0},Hard:{color:'var(--hard)',count:0}};
-  laps.forEach(r=>{const c=r[8];if(compounds[c])compounds[c].count++});
-  document.getElementById('tireVis').innerHTML=Object.entries(compounds).map(([k,v])=>`
-    <div class="tire-compound-card"><div class="big-tire" style="background:${v.color};color:${k==='Hard'?'#111':'#fff'}">${k[0]}</div>
-    <div style="font-family:var(--fd);font-size:.85rem;font-weight:700">${k}</div>
-    <div style="font-size:.65rem;color:var(--dim)">${v.count} 圈使用紀錄</div></div>`).join('')+
-    `<div class="tire-compound-card"><div class="big-tire" style="background:var(--inter);color:#fff">I</div><div style="font-family:var(--fd);font-size:.85rem;font-weight:700">Inter</div><div style="font-size:.65rem;color:var(--dim)">雨胎(中雨)</div></div>
-     <div class="tire-compound-card"><div class="big-tire" style="background:var(--wet);color:#fff">W</div><div style="font-family:var(--fd);font-size:.85rem;font-weight:700">Wet</div><div style="font-size:.65rem;color:var(--dim)">全雨胎</div></div>`;
-
-  // Tire wear chart
-  const cars=['CAR-01','CAR-03','CAR-07'];const clrs=['#E10600','#f5c518','#0088ff'];
-  destroyC('cTireWear');
-  CI['cTireWear']=new Chart(document.getElementById('cTireWear'),{type:'line',data:{datasets:cars.map((c,i)=>{
-    const cr=tele.filter(r=>r[1]===c&&r[14]!=='PitLane').slice(-30);
-    return{label:c,data:cr.map(r=>({x:parseInt(r[3])||0,y:parseFloat(r[11])||0})),borderColor:clrs[i],tension:.3,fill:false,pointRadius:1,borderWidth:1.5}
-  })},options:{...CDF,scales:{...CDF.scales,x:{...CDF.scales.x,type:'linear',title:{display:true,text:'圈數',color:'#55555f'}},y:{...CDF.scales.y,title:{display:true,text:'磨耗% (100=新)',color:'#55555f'}}}}});
-
-  // Tire temp chart
-  destroyC('cTireTemp');
-  CI['cTireTemp']=new Chart(document.getElementById('cTireTemp'),{type:'line',data:{datasets:cars.map((c,i)=>{
-    const cr=tele.filter(r=>r[1]===c&&r[14]!=='PitLane').slice(-30);
-    return{label:c,data:cr.map(r=>({x:parseInt(r[3])||0,y:parseFloat(r[5])||0})),borderColor:clrs[i],tension:.3,fill:false,pointRadius:1,borderWidth:1.5}
-  })},options:{...CDF,scales:{...CDF.scales,x:{...CDF.scales.x,type:'linear',title:{display:true,text:'圈數',color:'#55555f'}},y:{...CDF.scales.y,title:{display:true,text:'胎溫 °C',color:'#55555f'}}}}});
-
-  // tire strategy (stacked bar showing compound per stint)
-  destroyC('cTireStrat');
-  const stratData=cars.map(c=>{const cl=laps.filter(r=>r[2]===c);
-    return{soft:cl.filter(r=>r[8]==='Soft').length,med:cl.filter(r=>r[8]==='Medium').length,hard:cl.filter(r=>r[8]==='Hard').length}});
-  CI['cTireStrat']=new Chart(document.getElementById('cTireStrat'),{type:'bar',data:{labels:cars,datasets:[
-    {label:'Soft',data:stratData.map(d=>d.soft),backgroundColor:'var(--soft)',borderRadius:3},
-    {label:'Medium',data:stratData.map(d=>d.med),backgroundColor:'var(--med)',borderRadius:3},
-    {label:'Hard',data:stratData.map(d=>d.hard),backgroundColor:'#ccc',borderRadius:3},
-  ]},options:{...CDF,scales:{...CDF.scales,x:{...CDF.scales.x,stacked:true},y:{...CDF.scales.y,stacked:true,title:{display:true,text:'圈數',color:'#55555f'}}}}});
-
-  // tire age vs lap time degradation
-  destroyC('cTireDeg');
-  CI['cTireDeg']=new Chart(document.getElementById('cTireDeg'),{type:'scatter',data:{datasets:cars.map((c,i)=>{
-    const cl=laps.filter(r=>r[2]===c);
-    return{label:c,data:cl.map(r=>({x:parseInt(r[9])||0,y:parseFloat(r[4])||0})),backgroundColor:clrs[i]+'88',pointRadius:2}
-  })},options:{...CDF,scales:{...CDF.scales,x:{...CDF.scales.x,type:'linear',title:{display:true,text:'胎齡 (圈)',color:'#55555f'}},y:{...CDF.scales.y,title:{display:true,text:'圈速 (s)',color:'#55555f'}}}}});
-}
-
-/* ─── SCHEDULE ─── */
-function renderSchedule(){
-  const data=rows('Race_Schedule',r=>r[0]&&String(r[0]).startsWith('R2026'));
-  tbl('tblSch',['ID','站','大獎賽','賽道','國家','日期','類型','圈數','距離km','狀態','天氣','氣溫°C','路溫°C','備註'],
-    data.map(r=>[r[0],r[1],`<b>${r[2]}</b>`,r[4],r[5],r[6],r[7],r[8],num(r[9],0),badge(r[10]),r[11],r[12],r[13],r[14]]),'schCnt');
-}
-
-/* ─── CIRCUIT ─── */
-function renderCircuit(){
-  const data=rows('Circuit_Master',r=>r[0]&&String(r[0]).startsWith('CIR'));
-  tbl('tblCir',['ID','賽道名稱','國家','城市','長度km','彎道','DRS區','圈速紀錄s','紀錄者','類型','高差m','胎耗等級','備註'],
-    data.map(r=>[r[0],`<b>${r[1]}</b>`,r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],r[10],badge(r[11],{Low:'g',Medium:'y',High:'o',Extreme:'r'}),r[12]]),'cirCnt');
-}
-
-/* ─── PIT STOP ─── */
-function renderPitStop(){
-  const data=rows('PitStop_Log',r=>r[0]&&String(r[0]).startsWith('PS'));
-  const times=data.map(r=>parseFloat(r[4])).filter(v=>!isNaN(v));
-  const best=times.length?Math.min(...times).toFixed(1):'--';
-  const avg=times.length?(times.reduce((a,b)=>a+b,0)/times.length).toFixed(2):'--';
-  const planned=data.filter(r=>r[5]==='Planned').length;
-  const unplanned=data.filter(r=>r[5]==='Unplanned').length;
-
-  document.getElementById('pitKpi').innerHTML=`
-    <div class="kpi g"><div class="kpi-lbl">⚡ 最速進站</div><div class="kpi-val">${best}s</div></div>
-    <div class="kpi b"><div class="kpi-lbl">⏱️ 平均進站</div><div class="kpi-val">${avg}s</div><div class="kpi-sub">≈ MTTR</div></div>
-    <div class="kpi"><div class="kpi-lbl">📋 計畫停機</div><div class="kpi-val">${planned}</div></div>
-    <div class="kpi y"><div class="kpi-lbl">⚠️ 故障停機</div><div class="kpi-val">${unplanned}</div></div>`;
-
-  destroyC('cPitBar');
-  CI['cPitBar']=new Chart(document.getElementById('cPitBar'),{type:'bar',data:{labels:data.map(r=>`${r[2]} L${r[3]}`),datasets:[{label:'秒',data:data.map(r=>parseFloat(r[4])||0),backgroundColor:data.map(r=>parseFloat(r[4])>4?'#E1060088':'#00d26a88'),borderRadius:4}]},options:CDF});
-
-  const types={};data.forEach(r=>{const t=r[5]||'?';types[t]=(types[t]||0)+1});
-  destroyC('cPitType');
-  CI['cPitType']=new Chart(document.getElementById('cPitType'),{type:'doughnut',data:{labels:Object.keys(types),datasets:[{data:Object.values(types),backgroundColor:['#00d26a','#E10600','#f5c518','#0088ff'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#78788a'}}}}});
-
-  tbl('tblPit',['ID','Race','Car','圈','耗時s','類型','換下','換上','前翼','原因','名次前','名次後','損失s','策略','最佳?'],
-    data.map(r=>[r[0],r[1],r[2],r[3],`<b>${num(r[4],1)}</b>`,badge(r[5],{Planned:'g',Unplanned:'r',Safety_Car:'y'}),tire(r[6]),tire(r[7]),r[8],r[10],r[11],r[12],num(r[13],1),r[14],badge(r[15],{Yes:'g',No:'r',TBD:'y'})]),'pitCnt');
-}
-
-/* ─── LAPS ─── */
-function renderLaps(){
-  const data=rows('Lap_Performance',r=>r[0]&&String(r[0]).startsWith('LAP'));
-  const jp=data.filter(r=>r[1]==='R2026-04-RACE');
-  const cars=['CAR-01','CAR-03','CAR-07'];const clrs=['#E10600','#f5c518','#0088ff'];
-
-  destroyC('cLapTrend');
-  CI['cLapTrend']=new Chart(document.getElementById('cLapTrend'),{type:'line',data:{datasets:cars.map((c,i)=>({
-    label:c,data:jp.filter(r=>r[2]===c).map(r=>({x:parseInt(r[3])||0,y:parseFloat(r[4])||0})),
-    borderColor:clrs[i],tension:.2,fill:false,pointRadius:1,borderWidth:1.5
-  }))},options:{...CDF,scales:{...CDF.scales,x:{...CDF.scales.x,type:'linear',title:{display:true,text:'圈數',color:'#55555f'}}}}});
-
-  // sector stacked
-  const avgS=cars.map(c=>{const cr=jp.filter(r=>r[2]===c);const avg=(idx)=>{const v=cr.map(r=>parseFloat(r[idx])).filter(v=>!isNaN(v));return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2):0};return{s1:avg(5),s2:avg(6),s3:avg(7)}});
-  destroyC('cSector');
-  CI['cSector']=new Chart(document.getElementById('cSector'),{type:'bar',data:{labels:cars,datasets:[
-    {label:'S1',data:avgS.map(s=>s.s1),backgroundColor:'#E1060088',borderRadius:3},
-    {label:'S2',data:avgS.map(s=>s.s2),backgroundColor:'#f5c51888',borderRadius:3},
-    {label:'S3',data:avgS.map(s=>s.s3),backgroundColor:'#0088ff88',borderRadius:3}
-  ]},options:{...CDF,scales:{...CDF.scales,x:{...CDF.scales.x,stacked:true},y:{...CDF.scales.y,stacked:true}}}});
-
-  tbl('tblLap',['ID','Race','Car','圈','圈速s','S1','S2','S3','胎','胎齡','油量','領先差','前車差','名次','PB','FL'],
-    data.slice(-60).reverse().map(r=>[r[0],r[1],r[2],r[3],`<b>${num(r[4],3)}</b>`,num(r[5],3),num(r[6],3),num(r[7],3),tire(r[8]),r[9],num(r[10],0),num(r[11],1),num(r[12],1),r[13],r[14],r[15]]),'lapCnt');
-}
-
-/* ─── COMPONENT ─── */
-function renderComponent(){
-  const data=rows('Component_Log',r=>r[0]&&String(r[0]).startsWith('CMP'));
-  const labels=data.map(r=>`${r[1]}\n${r[2]}`);const hp=data.map(r=>parseFloat(r[12])||0);
-  const clrs=hp.map(h=>h>=90?'#00d26a':h>=80?'#f5c518':'#E10600');
-
-  destroyC('cCompHP');
-  CI['cCompHP']=new Chart(document.getElementById('cCompHP'),{type:'bar',data:{labels,datasets:[{label:'健康度%',data:hp,backgroundColor:clrs,borderRadius:4}]},options:{...CDF,indexAxis:'y'}});
-
-  destroyC('cCompQuota');
-  CI['cCompQuota']=new Chart(document.getElementById('cCompQuota'),{type:'bar',data:{labels,datasets:[
-    {label:'已使用',data:data.map(r=>parseInt(r[10])||0),backgroundColor:'#E1060088',borderRadius:3},
-    {label:'剩餘',data:data.map(r=>parseInt(r[11])||0),backgroundColor:'#00d26a88',borderRadius:3}
-  ]},options:{...CDF,indexAxis:'y',scales:{...CDF.scales,x:{...CDF.scales.x,stacked:true},y:{...CDF.scales.y,stacked:true}}}});
-
-  tbl('tblComp',['ID','Car','類型','名稱','規格','安裝日','里程km','圈數','配額','已用','剩餘','健康%','狀態','下次更換','罰則'],
-    data.map(r=>[r[0],r[1],r[2],r[3],r[4],r[5],r[7],r[8],r[9],r[10],r[11],`<b style="color:${parseFloat(r[12])>=90?'var(--grn)':parseFloat(r[12])>=80?'var(--ylw)':'var(--red)'}">${r[12]}%</b>`,badge(r[13]),r[14],r[15]]),'compCnt');
-}
-
-/* ─── ALARM ─── */
-function renderAlarm(){
-  const data=rows('Race_Alarm_Log',r=>r[0]&&String(r[0]).startsWith('RALM'));
-  const crit=data.filter(r=>r[5]==='Critical').length;
-  const warn=data.filter(r=>r[5]==='Warning').length;
-  const info=data.filter(r=>r[5]==='Info').length;
-  const ack=data.filter(r=>r[10]==='Yes').length;
-
-  document.getElementById('almKpi').innerHTML=`
-    <div class="kpi"><div class="kpi-lbl">🔴 Critical</div><div class="kpi-val" style="color:var(--red)">${crit}</div></div>
-    <div class="kpi y"><div class="kpi-lbl">🟡 Warning</div><div class="kpi-val" style="color:var(--ylw)">${warn}</div></div>
-    <div class="kpi b"><div class="kpi-lbl">🔵 Info</div><div class="kpi-val" style="color:var(--blu)">${info}</div></div>
-    <div class="kpi g"><div class="kpi-lbl">✅ 已確認</div><div class="kpi-val">${ack}/${data.length}</div></div>`;
-
-  const types={};data.forEach(r=>{types[r[4]||'?']=(types[r[4]||'?']||0)+1});
-  destroyC('cAlmType');
-  CI['cAlmType']=new Chart(document.getElementById('cAlmType'),{type:'doughnut',data:{labels:Object.keys(types),datasets:[{data:Object.values(types),backgroundColor:['#E10600','#f5c518','#0088ff','#00d26a','#a855f7','#ff8c00'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#78788a'}}}}});
-
-  const lvls={Critical:crit,Warning:warn,Info:info};
-  destroyC('cAlmLvl');
-  CI['cAlmLvl']=new Chart(document.getElementById('cAlmLvl'),{type:'pie',data:{labels:Object.keys(lvls),datasets:[{data:Object.values(lvls),backgroundColor:['#E10600','#f5c518','#0088ff'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#78788a'}}}}});
-
-  tbl('tblAlm',['ID','時間','Race','Car','類型','等級','參數','值','閾值','描述','確認','確認人','處置','影響'],
-    data.map(r=>[r[0],r[1],r[2],r[3],r[4],badge(r[5]),r[6],r[7],r[8],r[9],badge(r[10]),r[11],r[12],badge(r[13],{None:'g',TimeLoss:'y',PositionLoss:'o',Retirement:'r',TBD:'d'})]),'almCnt');
-}
-
-/* ─── ORE ─── */
-function renderOre(){
-  const data=rows('Race_Dashboard',r=>r[0]&&String(r[0]).includes('RACE'));
-  const raceIds=[...new Set(data.map(r=>r[0]))];
-  const cars=['CAR-01','CAR-03','CAR-07'];const clrs=['#E10600','#f5c518','#0088ff'];
-
-  destroyC('cOre');
-  CI['cOre']=new Chart(document.getElementById('cOre'),{type:'line',data:{labels:raceIds.map(id=>id.replace('R2026-','R').replace('-RACE','')),datasets:cars.map((c,i)=>({label:c,data:raceIds.map(rid=>{const r=data.find(d=>d[0]===rid&&d[1]===c);return r?parseFloat(r[14]):null}),borderColor:clrs[i],tension:.3,fill:false,pointRadius:4,borderWidth:2}))},options:CDF});
-
-  // ORE decomposition radar
-  const latestRace=raceIds[raceIds.length-1];
-  destroyC('cOre3');
-  CI['cOre3']=new Chart(document.getElementById('cOre3'),{type:'radar',data:{labels:['圈速穩定度\n(Quality)','進站效率\n(Performance)','可靠性\n(Availability)','輪胎管理','ORE'],datasets:cars.map((c,i)=>{
-    const r=data.find(d=>d[0]===latestRace&&d[1]===c)||[];
-    return{label:c,data:[parseFloat(r[8])||0,parseFloat(r[11])||0,parseFloat(r[13])||0,parseFloat(r[12])||0,parseFloat(r[14])||0],borderColor:clrs[i],backgroundColor:clrs[i]+'22',pointRadius:3}
-  })},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#78788a'}}},scales:{r:{ticks:{color:'#55555f',backdropColor:'transparent'},grid:{color:'rgba(255,255,255,.06)'},pointLabels:{color:'#78788a',font:{size:9}}}}}});
-
-  tbl('tblOre',['Race','Car','Grid','Finish','±','最速圈','平均圈','穩定度%','進站數','進站秒','進站效率%','輪胎分','可靠性%','ORE%','積分','FL','告警','⚠️'],
-    data.map(r=>[r[0],r[1],r[2],r[3],r[4],num(r[6],3),num(r[7],3),num(r[8]),r[9],num(r[10],1),num(r[11]),r[12],num(r[13]),`<b style="color:${parseFloat(r[14])>=85?'var(--grn)':parseFloat(r[14])>=75?'var(--ylw)':'var(--red)'}">${num(r[14])}</b>`,r[15],r[16],r[17],badge(r[18])]),'oreCnt');
-}
-
-/* ─── KPI ─── */
-function renderKpi(){
-  const data=rows('KPI_Config',r=>r[0]&&String(r[0]).startsWith('KPI'));
-  tbl('tblKpi',['ID','名稱','英文名','公式','目標','警示門檻','危急門檻','單位','方向','MES對應','說明'],
-    data.map(r=>[r[0],`<b>${r[1]}</b>`,r[2],`<span style="font-size:.65rem">${r[3]}</span>`,`<b>${r[4]}</b>`,r[5],r[6],r[7],r[8],`<span class="bg bg-b">${r[9]}</span>`,r[10]]),'kpiCnt');
-}
-
-/* ─── NOTIFY ─── */
-function renderNotify(){
-  const data=rows('Notification_Log',r=>r[0]&&String(r[0]).startsWith('NTF'));
-  tbl('tblNtf',['ID','時間','類型','管道','收件人','主旨','訊息','關聯告警','狀態','重試'],
-    data.map(r=>[r[0],r[1],badge(r[2],{RaceAlert:'r',StrategyUpdate:'y',ComponentWarning:'o',PostRaceReport:'b'}),r[3],r[4],`<b>${r[5]}</b>`,`<span style="font-size:.65rem">${r[6]}</span>`,r[7],badge(r[8]),r[9]]),'ntfCnt');
-}
-
-/* ═══════════════════════════════════════════════
-   INIT
-   ═══════════════════════════════════════════════ */
-initNav();
-loadAll();
-setInterval(()=>{document.getElementById('clock').textContent=new Date().toLocaleTimeString('zh-TW')},1000);
-</script>
+  </script>
 </body>
+
 </html>
