@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F1 賽事策略管理系統 | 即時績效監控儀表板</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --f1-red: #E10600;
+      --f1-red-glow: rgba(225, 6, 0, 0.35);
+      --f1-dark: #0A0A0B;
+      --f1-surface: #141416;
+      --f1-surface2: #1C1C1F;
+      --f1-surface3: #242428;
+      --f1-border: #2A2A30;
+      --f1-text: #F0F0F2;
+      --f1-text-dim: #8E8E96;
+      --f1-green: #00D76A;
+      --f1-yellow: #FFD700;
+      --f1-orange: #FF8C00;
+      --f1-blue: #0090FF;
+      --f1-purple: #A855F7;
+      --f1-cyan: #06B6D4;
+      --font-display: 'Orbitron', monospace;
+      --font-body: 'Noto Sans TC', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius: 8px;
+      --radius-lg: 14px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--f1-dark);
+      color: var(--f1-text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(225, 6, 0, 0.06), transparent),
+        radial-gradient(ellipse 60% 50% at 80% 90%, rgba(0, 144, 255, 0.04), transparent);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10, 10, 11, 0.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--f1-border);
+      padding: 0 2rem;
+    }
+
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .logo .accent {
+      color: var(--f1-red);
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--f1-red);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: 0.82rem;
+      color: var(--f1-text-dim);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--f1-green);
+      animation: pulse-dot 2s ease infinite;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    @keyframes pulse-dot {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(0, 215, 106, 0.5);
+      }
+
+      50% {
+        box-shadow: 0 0 0 6px rgba(0, 215, 106, 0);
+      }
+    }
+
+    .refresh-btn {
+      background: var(--f1-surface2);
+      border: 1px solid var(--f1-border);
+      color: var(--f1-text);
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      transition: all .2s;
+    }
+
+    .refresh-btn:hover {
+      background: var(--f1-red);
+      border-color: var(--f1-red);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 2px;
+      background: var(--f1-surface);
+      border-bottom: 1px solid var(--f1-border);
+      padding: 0 2rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-tab {
+      padding: 12px 20px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--f1-text-dim);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: all .2s;
+      user-select: none;
+    }
+
+    .nav-tab:hover {
+      color: var(--f1-text);
+      background: var(--f1-surface2);
+    }
+
+    .nav-tab.active {
+      color: var(--f1-red);
+      border-bottom-color: var(--f1-red);
+      background: rgba(225, 6, 0, 0.06);
+    }
+
+    .nav-tab .tab-label-en {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--f1-text-dim);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .main-content {
+      position: relative;
+      z-index: 1;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem 3rem;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeUp .35s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      margin-bottom: 0.4rem;
+    }
+
+    .section-subtitle {
+      font-size: 0.85rem;
+      color: var(--f1-text-dim);
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .kpi-card {
+      background: var(--f1-surface);
+      border: 1px solid var(--f1-border);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem 1.4rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, border-color .2s;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--f1-red);
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--f1-red);
+      border-radius: 4px 0 0 4px;
+    }
+
+    .kpi-card.green::before {
+      background: var(--f1-green);
+    }
+
+    .kpi-card.blue::before {
+      background: var(--f1-blue);
+    }
+
+    .kpi-card.yellow::before {
+      background: var(--f1-yellow);
+    }
+
+    .kpi-card.purple::before {
+      background: var(--f1-purple);
+    }
+
+    .kpi-card.cyan::before {
+      background: var(--f1-cyan);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--f1-text-dim);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .kpi-unit {
+      font-size: 0.75rem;
+      color: var(--f1-text-dim);
+      font-family: var(--font-mono);
+    }
+
+    .kpi-trend {
+      font-size: 0.75rem;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .kpi-trend.up {
+      color: var(--f1-green);
+    }
+
+    .kpi-trend.down {
+      color: var(--f1-red);
+    }
+
+    .table-container {
+      background: var(--f1-surface);
+      border: 1px solid var(--f1-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .table-header {
+      padding: 1rem 1.4rem;
+      border-bottom: 1px solid var(--f1-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .table-title {
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .table-count {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--f1-text-dim);
+    }
+
+    .data-table-wrap {
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    table.data-table thead th {
+      background: var(--f1-surface2);
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--f1-text-dim);
+      white-space: nowrap;
+      border-bottom: 1px solid var(--f1-border);
+      position: sticky;
+      top: 0;
+    }
+
+    table.data-table tbody tr {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: background .15s;
+    }
+
+    table.data-table tbody tr:hover {
+      background: rgba(225, 6, 0, 0.04);
+    }
+
+    table.data-table tbody td {
+      padding: 10px 14px;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-racing {
+      background: rgba(0, 215, 106, 0.15);
+      color: var(--f1-green);
+    }
+
+    .badge-pitlane {
+      background: rgba(255, 200, 0, 0.15);
+      color: var(--f1-yellow);
+    }
+
+    .badge-retired {
+      background: rgba(225, 6, 0, 0.15);
+      color: var(--f1-red);
+    }
+
+    .badge-completed {
+      background: rgba(0, 144, 255, 0.15);
+      color: var(--f1-blue);
+    }
+
+    .badge-inprogress {
+      background: rgba(0, 215, 106, 0.15);
+      color: var(--f1-green);
+    }
+
+    .badge-critical {
+      background: rgba(225, 6, 0, 0.2);
+      color: #FF4444;
+    }
+
+    .badge-warning {
+      background: rgba(255, 200, 0, 0.15);
+      color: var(--f1-yellow);
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart-card {
+      background: var(--f1-surface);
+      border: 1px solid var(--f1-border);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+    }
+
+    .chart-card-title {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      margin-bottom: 1rem;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      height: 280px;
+    }
+
+    .car-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .car-card {
+      background: var(--f1-surface);
+      border: 1px solid var(--f1-border);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+      display: flex;
+      gap: 1rem;
+      transition: border-color .2s;
+    }
+
+    .car-card:hover {
+      border-color: var(--f1-red);
+    }
+
+    .car-number {
+      width: 52px;
+      height: 52px;
+      background: var(--f1-red);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .car-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .car-driver {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 2px;
+    }
+
+    .car-team {
+      font-size: 0.78rem;
+      color: var(--f1-text-dim);
+      margin-bottom: 6px;
+    }
+
+    .car-meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .car-meta span {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--f1-text-dim);
+      background: var(--f1-surface2);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .gauge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .gauge-card {
+      background: var(--f1-surface);
+      border: 1px solid var(--f1-border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .gauge-value {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .gauge-label {
+      font-size: 0.72rem;
+      color: var(--f1-text-dim);
+      margin-top: 2px;
+    }
+
+    .gauge-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--f1-surface3);
+      border-radius: 2px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width .6s ease;
+    }
+
+    .site-footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--f1-text-dim);
+      font-size: 0.75rem;
+      border-top: 1px solid var(--f1-border);
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">F1</div>
+        <span><span class="accent">STRATEGY</span> 賽事管理系統</span>
+      </div>
+      <div class="header-meta">
+        <span class="hide-mobile"><span class="status-dot"></span>系統連線中</span>
+        <span class="hide-mobile" id="lastUpdate">最後更新: --</span>
+        <button class="refresh-btn" onclick="loadAllData()">🔄 重新整理</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" id="navTabs">
+    <div class="nav-tab active" data-tab="overview">總覽<span class="tab-label-en">OVERVIEW</span></div>
+    <div class="nav-tab" data-tab="car-master">賽車資訊<span class="tab-label-en">CARS</span></div>
+    <div class="nav-tab" data-tab="telemetry">即時遙測<span class="tab-label-en">TELEMETRY</span></div>
+    <div class="nav-tab" data-tab="pitstop">進站紀錄<span class="tab-label-en">PIT STOPS</span></div>
+    <div class="nav-tab" data-tab="lap">圈速表現<span class="tab-label-en">LAP TIMES</span></div>
+    <div class="nav-tab" data-tab="alarm">告警日誌<span class="tab-label-en">ALERTS</span></div>
+  </nav>
+
+  <main class="main-content">
+
+    <section class="tab-panel active" id="panel-overview">
+      <h2 class="section-title">賽事即時總覽</h2>
+      <p class="section-subtitle">2026 賽季即時績效分析與策略監控儀表板</p>
+
+      <div class="kpi-grid" id="overviewKpi"></div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-card-title">ORE 綜合效率趨勢</div>
+          <div class="chart-canvas-wrap"><canvas id="chartOre"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">各車進站效率對比</div>
+          <div class="chart-canvas-wrap"><canvas id="chartPitEff"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-car-master">
+      <h2 class="section-title">賽車狀態看板</h2>
+      <p class="section-subtitle">所有賽車基本資訊與即時狀態</p>
+      <div class="car-grid" id="carGrid"></div>
+    </section>
+
+    <section class="tab-panel" id="panel-telemetry">
+      <h2 class="section-title">即時遙測監控</h2>
+      <p class="section-subtitle">感測器即時回報數據（引擎、輪胎、ERS 與車速）</p>
+      <div class="gauge-grid" id="telemetryGauges"></div>
+      <div class="table-container">
+        <div class="table-header"><span class="table-title">遙測明細</span><span class="table-count" id="teleCount"></span>
+        </div>
+        <div class="data-table-wrap" style="max-height:500px;">
+          <table class="data-table" id="tableTelemetry">
+            <thead>
+              <tr></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-pitstop">
+      <h2 class="section-title">進站策略紀錄</h2>
+      <p class="section-subtitle">所有進站耗時分析與換胎策略評估</p>
+      <div class="kpi-grid" id="pitKpi"></div>
+      <div class="table-container">
+        <div class="table-header"><span class="table-title">進站明細</span><span class="table-count" id="pitCount"></span>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table" id="tablePitstop">
+            <thead>
+              <tr></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-lap">
+      <h2 class="section-title">圈速表現分析</h2>
+      <p class="section-subtitle">逐圈時間、扇區表現與車手間差距</p>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-card-title">領先車群圈速趨勢</div>
+          <div class="chart-canvas-wrap"><canvas id="chartLapTrend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">扇區平均用時</div>
+          <div class="chart-canvas-wrap"><canvas id="chartSectors"></canvas></div>
+        </div>
+      </div>
+      <div class="table-container">
+        <div class="table-header"><span class="table-title">圈速明細</span><span class="table-count" id="lapCount"></span>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table" id="tableLap">
+            <thead>
+              <tr></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-alarm">
+      <h2 class="section-title">賽道告警紀錄</h2>
+      <p class="section-subtitle">異常數據偵測與即時處置日誌</p>
+      <div class="kpi-grid" id="alarmKpi"></div>
+      <div class="table-container">
+        <div class="table-header"><span class="table-title">告警明細</span><span class="table-count" id="alarmCount"></span>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table" id="tableAlarm">
+            <thead>
+              <tr></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>F1 賽事策略管理系統 — 專業車隊進站管理與即時績效分析</p>
+    <p style="margin-top:4px;">資料來源：Google Sheets | 2026 Season</p>
+  </footer>
+
+  <script>
+    const SHEET_ID = '1iEinwagLGx9f2lar-CESaEHp044tqzO_h0n2LtXlivg';
+    let DATA = {};
+    let chartInstances = {};
+
+    async function fetchSheetData(sheetName) {
+      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+      try {
+        const resp = await fetch(url);
+        const text = await resp.text();
+        const json = JSON.parse(text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1));
+        return { cols: json.table.cols.map(c => c.label || ''), rows: json.table.rows.map(r => r.c.map(cell => cell ? (cell.v !== null ? cell.v : '') : '')) };
+      } catch (err) { return null; }
+    }
+
+    async function loadAllData() {
+      const sheets = ['Car_Master', 'Telemetry_Data', 'PitStop_Log', 'Lap_Performance', 'Race_Alarm_Log', 'Race_Dashboard'];
+      await Promise.all(sheets.map(async s => { const res = await fetchSheetData(s); if (res) DATA[s] = res; }));
+      document.getElementById('lastUpdate').textContent = `最後更新: ${new Date().toLocaleTimeString('zh-TW')}`;
+      renderAll();
+    }
+
+    document.getElementById('navTabs').addEventListener('click', e => {
+      const tab = e.target.closest('.nav-tab'); if (!tab) return;
+      document.querySelectorAll('.nav-tab, .tab-panel').forEach(el => el.classList.remove('active'));
+      tab.classList.add('active'); document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+    });
+
+    function renderAll() {
+      renderOverviewKpi(); renderCarGrid(); renderTelemetry(); renderPitStop(); renderLapPerformance(); renderAlarms(); renderCharts();
+    }
+
+    function renderOverviewKpi() {
+      const dash = DATA.Race_Dashboard;
+      const avgOre = dash ? (dash.rows.reduce((a, b) => a + (parseFloat(b[14]) || 0), 0) / dash.rows.length).toFixed(1) : '--';
+      document.getElementById('overviewKpi').innerHTML = `
+    <div class="kpi-card green"><div class="kpi-label">📈 平均 ORE 效率</div><div class="kpi-value">${avgOre}%</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">🏎️ 監控賽車數</div><div class="kpi-value">20</div></div>
+    <div class="kpi-card yellow"><div class="kpi-label">🚨 累計告警</div><div class="kpi-value">${DATA.Race_Alarm_Log ? DATA.Race_Alarm_Log.rows.length : 0}</div></div>
+  `;
+    }
+
+    function renderCarGrid() {
+      const data = DATA.Car_Master; if (!data) return;
+      const rows = data.rows.filter(r => r[0] && r[0].toString().startsWith('CAR'));
+      document.getElementById('carGrid').innerHTML = rows.map(r => `
+    <div class="car-card"><div class="car-number">${r[1]}</div>
+    <div class="car-info"><div class="car-driver">${r[3]} <span class="badge ${r[7] === 'Racing' ? 'badge-racing' : 'badge-retired'}">${r[7]}</span></div>
+    <div class="car-team">${r[2]}</div><div class="car-meta"><span>🔋 ${r[5]}</span><span>🌡️ ${r[8]}°C</span></div></div></div>
+  `).join('');
+    }
+
+    function renderTelemetry() {
+      const rows = DATA.Telemetry_Data.rows.filter(r => r[0] && r[0].toString().includes('2026'));
+      const latest = rows.slice(-4);
+      document.getElementById('telemetryGauges').innerHTML = latest.map(r => `
+    <div class="gauge-card"><div class="gauge-label">${r[1]} 引擎溫度</div><div class="gauge-value">${r[4]}°</div>
+    <div class="gauge-bar"><div class="gauge-fill" style="width:${(r[4] / 140) * 100}%;background:${r[4] > 130 ? 'red' : 'green'}"></div></div></div>
+  `).join('');
+      renderTable('tableTelemetry', ['時間', 'Car', '圈數', '引擎', '胎溫', '車速', 'ERS', '狀態', '旗號'], rows.slice(-20).reverse().map(r => [r[0], r[1], r[3], r[4], r[5], r[7], r[9], r[14], r[15]]));
+    }
+
+    function renderPitStop() {
+      const rows = DATA.PitStop_Log.rows.filter(r => r[0].startsWith('PS'));
+      const avg = (rows.reduce((a, b) => a + (parseFloat(b[4]) || 0), 0) / rows.length).toFixed(2);
+      document.getElementById('pitKpi').innerHTML = `
+    <div class="kpi-card blue"><div class="kpi-label">⏱️ 平均進站時間</div><div class="kpi-value">${avg}s</div></div>
+  `;
+      renderTable('tablePitstop', ['ID', 'Car', '圈數', '耗時', '類型', '輪胎', '原因', '名次變動'], rows.map(r => [r[0], r[2], r[3], r[4], r[5], r[7], r[10], `${r[11]}→${r[12]}`]));
+    }
+
+    function renderLapPerformance() {
+      const rows = DATA.Lap_Performance.rows.filter(r => r[0].startsWith('LAP'));
+      renderTable('tableLap', ['ID', 'Car', '圈數', '時間', 'S1', 'S2', 'S3', '胎齡', '排名'], rows.slice(-20).map(r => [r[0], r[2], r[3], r[4], r[5], r[6], r[7], r[9], r[13]]));
+    }
+
+    function renderAlarms() {
+      const rows = DATA.Race_Alarm_Log.rows.filter(r => r[0].startsWith('RALM'));
+      renderTable('tableAlarm', ['時間', 'Car', '類型', '等級', '描述', '已處理'], rows.map(r => [r[1], r[3], r[4], r[5], r[9], r[10]]));
+    }
+
+    function renderTable(id, headers, rows) {
+      const table = document.getElementById(id);
+      table.querySelector('thead tr').innerHTML = headers.map(h => `<th>${h}</th>`).join('');
+      table.querySelector('tbody').innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+    }
+
+    function renderCharts() {
+      const ctx = document.getElementById('chartOre');
+      if (chartInstances['ore']) chartInstances['ore'].destroy();
+      chartInstances['ore'] = new Chart(ctx, { type: 'line', data: { labels: ['R1', 'R2', 'R3', 'R4'], datasets: [{ label: 'ORE %', data: [85, 88, 82, 87], borderColor: '#E10600', tension: 0.3 }] }, options: { maintainAspectRatio: false } });
+    }
+
+    loadAllData();
+  </script>
+</body>
+
+</html>
